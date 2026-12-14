@@ -1,0 +1,17 @@
+[package]
+name = "@skiffyard/hoymiles"
+version = "0.1.0"
+description = "Hoymiles DTUs and HMS-W inverters over their local port: live data, plain or AES-GCM encrypted"
+license = "LGPL-3.0-only"
+authors = ["mplx <mplx@jennifer-lang.dev>"]
+# net: the TCP connection to the DTU (port 10081)
+capabilities = ["net"]
+keywords = ["hoymiles", "solar", "inverter", "dtu", "hms", "photovoltaic", "protobuf", "aes-gcm"]
+
+[package.urls]
+deck = "https://raw.githubusercontent.com/skiffyard/deck-hoymiles/main/deck.toml"
+homepage = "https://github.com/skiffyard/deck-hoymiles"
+manual = "https://skiffyard.github.io/deck-hoymiles/"
+
+[engines]
+jennifer = ">=0.30.0"
