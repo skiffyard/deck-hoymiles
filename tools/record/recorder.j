@@ -190,11 +190,8 @@ func analyse(s as Session, x as Exchange) as Exchange {
     $out.lengthField = binary.readUint("be", $raw, 8, 2);
     $out.trailing = len($raw) - $out.lengthField;
     if ($out.lengthField <= len($raw) and $out.lengthField >= HEADER_SIZE) {
-        $out.crcOk = crc16($raw[HEADER_SIZE..$out.lengthField]) == binary.readUint(
-            "be",
-            $raw,
-            6,
-            2);
+        $out.crcOk = crc16($raw[HEADER_SIZE..$out.lengthField]) ==
+            binary.readUint("be", $raw, 6, 2);
     }
     $out.deckReads = "ok";
     try {
