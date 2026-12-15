@@ -175,7 +175,8 @@ func testLiveDataMergesAsTheLibraryMerges() {
 func testTheScalesGiveUnits() {
     def v as json.Value init vectors();
     def at as string init stepAt($v, "plain", "realData");
-    def first as list of protobuf.Field init realDataPackage(hexAt($v, $at + "/frames/0/replyBody"));
+    def first as list of protobuf.Field init
+        realDataPackage(hexAt($v, $at + "/frames/0/replyBody"));
     def second as list of protobuf.Field init realDataPackage(hexAt(
         $v,
         $at + "/frames/1/replyBody"));
