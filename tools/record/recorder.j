@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.30.0
+# pragma-jennifer-version: >=0.31.0
 # pragma-jennifer-capability: net
 
 /**
@@ -128,7 +128,7 @@ func sendRaw(s as Session, frame as bytes, x as Exchange) as Exchange {
     def connected as bool init false;
     def trailingPhase as bool init false;
     try {
-        $conn = net.connectWith(
+        $conn = net.connect(
             dialAddress(withPort(options($s.host), $s.port)),
             net.ConnectOptions{timeoutMs: $s.timeoutMs});
         $connected = true;

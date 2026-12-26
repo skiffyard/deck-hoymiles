@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.30.0
+# pragma-jennifer-version: >=0.31.0
 
 # The protobuf bodies. The names are back to front, as in the vendor's own
 # files: a `*ResDTO` is what the app sends and a `*ReqDTO` what the DTU
@@ -324,7 +324,7 @@ func commandAckOf(body as bytes, action as int) as CommandAck {
  */
 func fieldsOf(tag as int, body as bytes) as list of protobuf.Field {
     try {
-        return protobuf.decodeWith($body, protobuf.DecodeOptions{maxFields: MAX_FIELDS});
+        return protobuf.decode($body, protobuf.DecodeOptions{maxFields: MAX_FIELDS});
     } catch (e) {
         if ($e.kind != "protobuf") {
             throw $e;
@@ -625,19 +625,25 @@ func packageCount(first as list of protobuf.Field) as int {
  * @return {list of protobuf.Field} one message
  */
 func mergePackages(packages as list of list of protobuf.Field) as list of protobuf.Field {
-    def out as list of protobuf.Field init [];
+    # where each singular field occurs last, counted over every package
+    def last as map of int to int init {};
+    def at as int init 0;
     for (def p in $packages) {
         for (def f in $p) {
             if (not lists.contains(REPEATED_REAL_DATA, $f.number)) {
-                def kept as list of protobuf.Field init [];
-                for (def g in $out) {
-                    if ($g.number != $f.number) {
-                        $kept[] = $g;
-                    }
-                }
-                $out = $kept;
+                $last[$f.number] = $at;
             }
-            $out[] = $f;
+            $at = $at + 1;
+        }
+    }
+    def out as list of protobuf.Field init [];
+    $at = 0;
+    for (def p in $packages) {
+        for (def f in $p) {
+            if (not maps.has($last, $f.number) or $last[$f.number] == $at) {
+                $out[] = $f;
+            }
+            $at = $at + 1;
         }
     }
     return $out;

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S jennifer run
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.30.0
+# pragma-jennifer-version: >=0.31.0
 
 /**
  * Write the golden vectors into the test overlays' fixture file.
@@ -34,7 +34,7 @@ if (strings.contains($text, "'")) {
 def lines as list of string init [
     "# SPDX-License-Identifier: LGPL-3.0-only",
     "# SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>",
-    "# pragma-jennifer-version: >=0.30.0",
+    "# pragma-jennifer-version: >=0.31.0",
     "",
     "# The golden test vectors from hoymiles-wifi 0.7.4, made by tools/vectors/gen.py",
     "# and written here by tools/vectors/fixture.j. Do not edit by hand.",

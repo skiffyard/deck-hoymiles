@@ -14,4 +14,4 @@ homepage = "https://github.com/skiffyard/deck-hoymiles"
 manual = "https://skiffyard.github.io/deck-hoymiles/"
 
 [engines]
-jennifer = ">=0.30.0"
+jennifer = ">=0.31.0"

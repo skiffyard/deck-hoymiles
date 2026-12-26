@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Design
 
 ## Scope
@@ -136,8 +133,8 @@ grid-side values.
 
 ## Dependencies on the interpreter
 
-Floor `>=0.30.0`. `crypto.encrypt` / `decrypt` with `"aes-gcm"` and associated
+Floor `>=0.31.0`, for `net.connect` and `protobuf.decode` with options. Also `crypto.encrypt` / `decrypt` with `"aes-gcm"` and associated
 data, `hash.compute("sha256")`, the `binary` integer readers and writers, and
-the `protobuf` library (`decodeWith` and its field cap), `net` with separate
+the `protobuf` library (its field cap), `net` with separate
 read and write deadlines and `readN`, `channel`, and `time.unixMilliseconds`.
 Capability `net`, so the default `jennifer` binary only.

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.30.0
+# pragma-jennifer-version: >=0.31.0
 
 # AES-128-GCM, as firmware V01.x requires it. Everything derives from the
 # DTU's 16-byte `enc_rand` (its app info, field 27), with SHA-256 applied three

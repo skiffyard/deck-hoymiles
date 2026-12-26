@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.30.0
+# pragma-jennifer-version: >=0.31.0
 
 # The protobuf bodies against the golden vectors: every request body as
 # hoymiles-wifi writes it, every reply read to what the library read, live data
@@ -198,7 +198,10 @@ func testUnknownFieldsAreIgnored() {
     ]);
     testing.assertEqual(realDataStage($body), "read");
     testing.assertEqual(
-        heartbeatOf(protobuf.encode([protobuf.varintField(2, 5), protobuf.varintField(77, 1)])).time,
+        heartbeatOf(protobuf.encode([
+            protobuf.varintField(2, 5),
+            protobuf.varintField(77, 1)
+        ])).time,
         5);
 }
 
@@ -289,4 +292,18 @@ func testACommandErrorIsRefused() {
         $stage = $e.stage;
     }
     testing.assertEqual($stage, "decode");
+}
+
+# A package full of small fields merges in one pass, not one pass per field.
+func testMergeOfAFullPackageIsLinear() {
+    def big as list of protobuf.Field init [];
+    for (def i in 0..5000) {
+        $big[] = protobuf.varintField(6, $i);
+        $big[] = protobuf.varintField(2, $i);
+    }
+    def started as time.Time init time.now();
+    def m as list of protobuf.Field init mergePackages([$big, [protobuf.varintField(2, 7)]]);
+    testing.assertTrue(time.milliseconds(time.sub(time.now(), $started)) < 1000);
+    testing.assertEqual(len($m), 5001);
+    testing.assertEqual($m[5000].value, 7);
 }

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.30.0
+# pragma-jennifer-version: >=0.31.0
 
 # The client: one TCP connection per request, as the DTU expects. Each
 # exchange connects, writes the request, reads the 10-byte header, then
@@ -386,7 +386,7 @@ func exchange(d as Dtu, tag as int, body as bytes) as bytes {
  * @throws {Error} kind `"timeout"`, `"closed"`, `"limit"` or `"cancelled"`
  */
 func roundTrip(o as Options, request as bytes) as Frame {
-    def conn as net.Conn init net.connectWith(
+    def conn as net.Conn init net.connect(
         dialAddress($o),
         net.ConnectOptions{timeoutMs: $o.timeoutMs});
     def raw as bytes;

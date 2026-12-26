@@ -33,7 +33,7 @@ io.printf("%f|prec=1 W\n", hoymiles.realData($dtu).powerW);
 
 ## Requirements
 
-Jennifer 0.30.0 or newer, the default `jennifer` binary (not `jennifer-tiny`),
+Jennifer 0.31.0 or newer, the default `jennifer` binary (not `jennifer-tiny`),
 and the `net` capability: the client connects to the DTU over TCP.
 
 ## Development
