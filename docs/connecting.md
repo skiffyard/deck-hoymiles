@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Connecting
 
 A DTU listens on TCP port 10081 of its Wi-Fi address: the DTU-Lite, -Pro and

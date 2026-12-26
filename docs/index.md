@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # @skiffyard/hoymiles
 
 A client for Hoymiles™ DTUs and HMS-W inverters with built-in Wi-Fi, over the
