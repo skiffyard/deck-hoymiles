@@ -49,12 +49,18 @@ the message layouts and its test vectors. No vendor documentation exists.
   handle and several tasks share one pace and one counter. A clock that went
   back counts as no time passed.
 - **The sequence runs on** across requests instead of starting at 1 for each,
-  so the encryption's nonces repeat only when the 16-bit counter wraps.
+  so within one handle the encryption's nonces repeat only when the 16-bit
+  counter wraps. Each `open` starts at a random number: a program started
+  again and again would otherwise seal its first requests under the same
+  nonces every time. That covers restarts only statistically.
+- **The reply's sequence is not checked:** whether a DTU echoes the request's is
+  not known yet.
 - **The reply's tag is checked:** a request's high byte less one (0xA311 is
   answered by 0xA211). The Python library does not check it.
 - **The DTU's clock.** Requests that carry a time send the host's clock plus
   `clockOffset`; `openAuto` sets it from app info, since an encrypting DTU may
-  refuse a request whose time is off. App info itself goes out with the host's
+  refuse a request whose time is off, and leaves it when app info has no
+  timestamp. App info itself goes out with the host's
   clock, as in the Python library.
 - **Performance mode only.** Of the DTU's commands, the first release sends
   only action 33, which makes it refresh its data more often: a program that
@@ -87,9 +93,10 @@ kind `"limit"`. The generic kinds pass on as `net` threw them: `net.NetError`
 ## Security and limits
 
 - The protocol's nonce depends only on the tag, the sequence and `enc_rand`,
-  so the key is fixed per device and a sequence that starts again reuses
-  nonces. A client keeps its sequence running across requests to limit this;
-  nothing more can be done from this side.
+  so the key is fixed per device and a sequence that comes round again reuses
+  nonces. A client starts its sequence at random and keeps it running across
+  requests to limit this; with 16 bits, nothing more can be done from this
+  side.
 - A frame is at most 65535 bytes plus a GCM tag, by the size of its length
   field; a reading at most `MAX_PACKAGES` (64) packages, a message level at
   most `MAX_FIELDS` (65536) fields.

@@ -135,7 +135,7 @@ func dtuOn(f as Fake, encRand as bytes) as Dtu {
     def o as Options init withEncryption(
         withTimeout(withPort(options("127.0.0.1"), $f.port), 3000),
         $encRand);
-    return openPaced($o, TEST_GAP_MS);
+    return openPaced($o, TEST_GAP_MS, 0);
 }
 
 /**
@@ -213,7 +213,9 @@ func testOpenAutoLearnsTheKeyAndTheClock() {
     testing.assertEqual(
         [$seen[0].tag, $seen[1].tag, $seen[2].tag],
         [TAG_APP_INFO, TAG_REAL_DATA, TAG_REAL_DATA]);
-    testing.assertEqual([$seen[0].seq, $seen[1].seq, $seen[2].seq], [1, 2, 3]);
+    # the sequence starts anywhere and runs on, in 16 bits
+    testing.assertEqual($seen[1].seq, ($seen[0].seq + 1) & MAX_U16);
+    testing.assertEqual($seen[2].seq, ($seen[0].seq + 2) & MAX_U16);
     # app info goes out with the host clock, live data with the DTU's
     def dtuClock as int init json.asInt(
         $v,
@@ -294,7 +296,7 @@ func testAnUnreachableDtuIsANetError() {
     def o as Options init withPort(
         options("127.0.0.1"),
         convert.toInt($address[strings.lastIndexOf($address, ":") + 1..]));
-    def d as Dtu init openPaced($o, TEST_GAP_MS);
+    def d as Dtu init openPaced($o, TEST_GAP_MS, 0);
     try {
         heartbeat($d);
         testing.assertEqual("answered", "refused");
@@ -361,6 +363,63 @@ func testOptionsRefuseBadInput() {
         [$o.host, $o.port, $o.timeoutMs, $o.clockOffset],
         ["dtu.lan", PORT, TIMEOUT_MS, -40]);
     testing.assertEqual(open($o).gapMs, MIN_GAP_MS);
+}
+
+/**
+ * What `open` makes of hand-built options.
+ *
+ * @param o {Options} the options
+ * @return {string} the stage of its `HoymilesError`, `"opened"` without one
+ */
+func openStage(o as Options) as string {
+    try {
+        open($o);
+    } catch (e) {
+        return $e.kind + "/" + $e.stage;
+    }
+    return "opened";
+}
+
+func testOpenChecksHandBuiltOptions() {
+    def good as Options init options("dtu.lan");
+    $good.timeoutMs = 0;
+    testing.assertEqual(open($good).opts.timeoutMs, TIMEOUT_MS);
+    def bad as list of Options init [$good, $good, $good, $good, $good];
+    $bad[0].host = "";
+    $bad[1].port = 0;
+    $bad[2].port = 65536;
+    $bad[3].timeoutMs = -1;
+    $bad[4].encRand = encoding.fromText("hex", "0011");
+    for (def o in $bad) {
+        testing.assertEqual(openStage($o), "hoymiles/input");
+    }
+}
+
+func testEachOpenStartsItsSequenceAtRandom() {
+    def starts as map of string to bool init {};
+    for (def i in 0..20) {
+        def d as Dtu init open(options("dtu.lan"));
+        def p as Pacing init channel.recv($d.pacing);
+        testing.assertTrue($p.sequence >= 0 and $p.sequence <= MAX_U16);
+        $starts[convert.toString($p.sequence)] = true;
+    }
+    testing.assertTrue(len($starts) > 1);
+}
+
+func testTheSequenceWrapsIn16Bits() {
+    def none as bytes init encoding.fromText("hex", "");
+    def hb as bytes init protobuf.encode([protobuf.varintField(2, 7)]);
+    def f as Fake init fakeDtu($none, $none, [answer($hb)]);
+    heartbeat(openPaced(withPort(options("127.0.0.1"), $f.port), TEST_GAP_MS, MAX_U16));
+    testing.assertEqual(task.wait($f.task)[0].seq, 0);
+}
+
+func testAppInfoWithoutAClockKeepsTheOffset() {
+    def d as Dtu init open(withClockOffset(options("dtu.lan"), -40));
+    def info as AppInfo;
+    testing.assertEqual(tuned($d, $info, 1000).opts.clockOffset, -40);
+    $info.timestamp = 1007;
+    testing.assertEqual(tuned($d, $info, 1000).opts.clockOffset, 7);
 }
 
 func testAddressesAndTags() {

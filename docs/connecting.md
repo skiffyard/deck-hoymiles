@@ -36,7 +36,8 @@ def dtu as hoymiles.Dtu init hoymiles.open($o);
 
 Requests that carry a time send the host's clock plus `clockOffset`, the DTU's
 clock minus the host's, in seconds. An encrypting DTU may refuse a request
-whose time is far off; `openAuto` measures the offset from app info.
+whose time is far off; `openAuto` measures the offset from app info, and
+keeps the one in the options when the DTU does not report its clock.
 `withClockOffset` sets it by hand.
 
 ## Options
@@ -48,6 +49,10 @@ whose time is far off; `openAuto` measures the offset from app info.
 | `withTimeout(o, ms)` | `TIMEOUT_MS` (10000) | the deadline for connecting and for each read and write; 0 for the default |
 | `withEncryption(o, encRand)` | empty | the DTU's 16-byte `enc_rand` |
 | `withClockOffset(o, seconds)` | 0 | the DTU's clock minus the host's |
+
+`open` and `openAuto` check the options again, hand-built ones included: a
+`timeoutMs` of 0 is the default, any other bad value a `HoymilesError` of stage
+`"input"`.
 
 An IPv6 address may be given bare (`fe80::1`) or in brackets.
 

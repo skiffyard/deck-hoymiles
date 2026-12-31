@@ -50,7 +50,7 @@ number, and calls from several tasks take turns.
 |---|---|
 | `host as string` | the DTU's host name or IP address |
 | `port as int` | its port |
-| `timeoutMs as int` | the deadline for connecting and each read and write, ms |
+| `timeoutMs as int` | the deadline for connecting and each read and write, ms; 0 for `TIMEOUT_MS` |
 | `encRand as bytes` | the DTU's 16-byte `enc_rand` when it encrypts; empty otherwise |
 | `clockOffset as int` | the DTU's clock minus the host's, seconds |
 

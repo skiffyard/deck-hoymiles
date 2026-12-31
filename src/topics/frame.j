@@ -37,6 +37,30 @@ def struct Frame {
 };
 
 /**
+ * The CRC of each single byte: the reflected polynomial 0xA001, eight rounds.
+ *
+ * @return {list of int} 256 values
+ */
+func crcTable() as list of int {
+    def out as list of int init [];
+    for (def n in 0..256) {
+        def crc as int init $n;
+        for (def bit in 0..8) {
+            if (($crc & 1) == 1) {
+                $crc = ($crc >> 1) ^ 0xA001;
+            } else {
+                $crc = $crc >> 1;
+            }
+        }
+        $out[] = $crc;
+    }
+    return $out;
+}
+
+/** `crcTable`, computed once. */
+def const CRC_TABLE as list of int init crcTable();
+
+/**
  * CRC-16/MODBUS: the reflected polynomial 0xA001, initial value 0xFFFF, no
  * final XOR. The check value of `"123456789"` is 0x4B37.
  *
@@ -45,15 +69,8 @@ def struct Frame {
  */
 func crc16(data as bytes) as int {
     def crc as int init 0xFFFF;
-    for (def i in 0..len($data)) {
-        $crc = $crc ^ binary.readUint("be", $data, $i, 1);
-        for (def bit in 0..8) {
-            if (($crc & 1) == 1) {
-                $crc = ($crc >> 1) ^ 0xA001;
-            } else {
-                $crc = $crc >> 1;
-            }
-        }
+    for (def b in $data) {
+        $crc = ($crc >> 8) ^ CRC_TABLE[($crc ^ $b) & 0xFF];
     }
     return $crc;
 }

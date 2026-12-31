@@ -6,8 +6,8 @@
 # exchange connects, writes the request, reads the 10-byte header, then
 # exactly the rest of the frame it announces, and closes. Requests to one DTU
 # are paced: at least `MIN_GAP_MS` from the end of one to the start of the
-# next. The sequence number runs on across requests, so the encryption's
-# nonces repeat as late as the 16-bit counter allows.
+# next. The sequence number starts at random and runs on across requests, so
+# the encryption's nonces repeat as late as the 16-bit counter allows.
 
 /** The DTU's local port. */
 export def const PORT as int init 10081;
@@ -24,7 +24,7 @@ export def const TIMEOUT_MS as int init 10000;
  * @field host {string} the DTU's host name or IP address
  * @field port {int} its port, `PORT` unless changed
  * @field timeoutMs {int} the deadline for connecting and for each read and
- *   write, in milliseconds
+ *   write, in milliseconds; 0 for `TIMEOUT_MS`
  * @field encRand {bytes} the DTU's 16-byte `enc_rand` when it encrypts;
  *   empty for a plaintext DTU
  * @field clockOffset {int} the DTU's clock minus the host's, in seconds
@@ -66,6 +66,35 @@ export def struct Dtu {
 };
 
 /**
+ * Options as a DTU is opened with: every field checked, the host trimmed and
+ * a deadline of 0 replaced by `TIMEOUT_MS`.
+ *
+ * @param o {Options} the options
+ * @return {Options} the checked options
+ * @throws {HoymilesError} stage `"input"` for a blank host, a port outside 1
+ *   to 65535, a negative deadline or an `encRand` that is not empty or 16
+ *   bytes
+ */
+func checked(o as Options) as Options {
+    def out as Options init $o;
+    $out.host = strings.trim($o.host);
+    if ($out.host == "" or strings.contains($out.host, " ")) {
+        fail("input", 0, "the DTU's host is " + json.encode($o.host));
+    }
+    if ($o.port < 1 or $o.port > MAX_U16) {
+        fail("input", 0, "the port " + convert.toString($o.port) + " is not 1 to 65535");
+    }
+    if ($o.timeoutMs < 0) {
+        fail("input", 0, "the timeout " + convert.toString($o.timeoutMs) + " ms is negative");
+    }
+    if ($o.timeoutMs == 0) {
+        $out.timeoutMs = TIMEOUT_MS;
+    }
+    checkEncRand($o.encRand);
+    return $out;
+}
+
+/**
  * Options for a DTU at a host, with the default port and deadline, no
  * encryption and no clock offset.
  *
@@ -74,17 +103,13 @@ export def struct Dtu {
  * @throws {HoymilesError} stage `"input"` for a blank host
  */
 export func options(host as string) as Options {
-    def h as string init strings.trim($host);
-    if ($h == "" or strings.contains($h, " ")) {
-        fail("input", 0, "the DTU's host is " + json.encode($host));
-    }
-    return Options{
-        host: $h,
+    return checked(Options{
+        host: $host,
         port: PORT,
         timeoutMs: TIMEOUT_MS,
         encRand: encoding.fromText("hex", ""),
         clockOffset: 0
-    };
+    });
 }
 
 /**
@@ -93,15 +118,13 @@ export func options(host as string) as Options {
  * @param o {Options} the options
  * @param port {int} the port, 1 to 65535
  * @return {Options} the changed options
- * @throws {HoymilesError} stage `"input"` for a port outside 1 to 65535
+ * @throws {HoymilesError} stage `"input"` for a port outside 1 to 65535, or
+ *   another field `open` refuses
  */
 export func withPort(o as Options, port as int) as Options {
-    if ($port < 1 or $port > MAX_U16) {
-        fail("input", 0, "the port " + convert.toString($port) + " is not 1 to 65535");
-    }
     def out as Options init $o;
     $out.port = $port;
-    return $out;
+    return checked($out);
 }
 
 /**
@@ -111,18 +134,13 @@ export func withPort(o as Options, port as int) as Options {
  * @param ms {int} the deadline for connecting and for each read and write, in
  *   milliseconds; 0 for `TIMEOUT_MS`
  * @return {Options} the changed options
- * @throws {HoymilesError} stage `"input"` for a negative deadline
+ * @throws {HoymilesError} stage `"input"` for a negative deadline, or another
+ *   field `open` refuses
  */
 export func withTimeout(o as Options, ms as int) as Options {
-    if ($ms < 0) {
-        fail("input", 0, "the timeout " + convert.toString($ms) + " ms is negative");
-    }
     def out as Options init $o;
     $out.timeoutMs = $ms;
-    if ($ms == 0) {
-        $out.timeoutMs = TIMEOUT_MS;
-    }
-    return $out;
+    return checked($out);
 }
 
 /**
@@ -133,13 +151,13 @@ export func withTimeout(o as Options, ms as int) as Options {
  * @param encRand {bytes} the DTU's 16-byte `enc_rand` (`AppInfo.encRand`);
  *   empty for a plaintext DTU
  * @return {Options} the changed options
- * @throws {HoymilesError} stage `"input"` for any other length
+ * @throws {HoymilesError} stage `"input"` for any other length, or another
+ *   field `open` refuses
  */
 export func withEncryption(o as Options, encRand as bytes) as Options {
-    checkEncRand($encRand);
     def out as Options init $o;
     $out.encRand = $encRand;
-    return $out;
+    return checked($out);
 }
 
 /**
@@ -161,27 +179,34 @@ export func withClockOffset(o as Options, seconds as int) as Options {
  *
  * @param o {Options} how to reach it
  * @return {Dtu} the DTU
+ * @throws {HoymilesError} stage `"input"` for a blank host, a port outside 1
+ *   to 65535, a negative deadline or an `encRand` that is not empty or 16
+ *   bytes
  */
 export func open(o as Options) as Dtu {
-    return openPaced($o, MIN_GAP_MS);
+    return openPaced($o, MIN_GAP_MS, crypto.randInt(0, MAX_U16));
 }
 
 /**
- * A DTU with its own gap between requests, for tests against a fake DTU.
+ * A DTU with its own gap between requests and its own first sequence number,
+ * for tests against a fake DTU.
  *
  * @param o {Options} how to reach it
  * @param gapMs {int} the least time between two requests, in milliseconds
+ * @param last {int} the sequence number before the first request's
  * @return {Dtu} the DTU
+ * @throws {HoymilesError} stage `"input"` as `open`
  */
-func openPaced(o as Options, gapMs as int) as Dtu {
-    def d as Dtu init Dtu{opts: $o, gapMs: $gapMs, pacing: channel.make(1)};
-    channel.send($d.pacing, Pacing{sequence: 0, lastMs: 0});
+func openPaced(o as Options, gapMs as int, last as int) as Dtu {
+    def d as Dtu init Dtu{opts: checked($o), gapMs: $gapMs, pacing: channel.make(1)};
+    channel.send($d.pacing, Pacing{sequence: $last, lastMs: 0});
     return $d;
 }
 
 /**
  * The DTU's options, from now on with its encryption and clock offset as its
- * app info gives them, sharing the pacing of the DTU it came from.
+ * app info gives them, sharing the pacing of the DTU it came from. App info
+ * without a timestamp says nothing about the clock: the offset stays.
  *
  * @param d {Dtu} the DTU
  * @param info {AppInfo} its app info
@@ -191,19 +216,23 @@ func openPaced(o as Options, gapMs as int) as Dtu {
 func tuned(d as Dtu, info as AppInfo, now as int) as Dtu {
     def out as Dtu init $d;
     $out.opts.encRand = $info.encRand;
-    $out.opts.clockOffset = $info.timestamp - $now;
+    if ($info.timestamp != 0) {
+        $out.opts.clockOffset = $info.timestamp - $now;
+    }
     return $out;
 }
 
 /**
  * Open a DTU and ask for its app info first: it says whether the DTU encrypts
  * (and with which key source) and what its clock reads, so the returned DTU
- * has both set.
+ * has both set. A DTU that does not report its clock keeps the clock offset
+ * given.
  *
- * @param o {Options} how to reach it; its encryption and clock offset are
- *   replaced
+ * @param o {Options} how to reach it; its encryption is replaced, and its
+ *   clock offset when the DTU reports its clock
  * @return {Dtu} the DTU, ready for encrypted requests where it needs them
- * @throws {HoymilesError} for a reply the deck cannot accept
+ * @throws {HoymilesError} stage `"input"` as `open`, and for a reply the deck
+ *   cannot accept
  * @throws {net.NetError} kind `"net"` when the DTU cannot be reached
  * @throws {Error} kind `"timeout"`, `"closed"` or `"limit"` as for every
  *   request
