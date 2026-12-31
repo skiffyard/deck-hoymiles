@@ -1,6 +1,6 @@
 [package]
 name = "@skiffyard/hoymiles"
-version = "0.1.0"
+version = "0.1.1"
 description = "Hoymiles DTUs and HMS-W inverters over their local port: live data, plain or AES-GCM encrypted"
 license = "LGPL-3.0-only"
 authors = ["mplx <mplx@jennifer-lang.dev>"]
